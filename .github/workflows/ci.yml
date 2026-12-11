@@ -7,20 +7,15 @@ on:
     branches: [ main, master ]
 
 jobs:
-  analyze-and-test:
+  analyze:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
           cache: true
-
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos || true
       - run: flutter test || true
-
-  # Trigger platform builds only on main / tags via separate workflows
-  # or call them with workflow_call if desired

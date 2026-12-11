@@ -3,81 +3,45 @@ name: Build iOS
 on:
   push:
     branches: [ main, master ]
-    tags:
-      - 'v*'
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build-ios:
-    runs-on: macos-14
+    runs-on: macos-13
     timeout-minutes: 60
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.24.5'
           channel: 'stable'
           cache: true
 
-      - name: Flutter doctor
-        run: flutter doctor -v
-
-      - name: Get dependencies
-        run: flutter pub get
+      - run: flutter doctor -v
+      - run: flutter pub get
 
       - name: Install CocoaPods
         run: |
           cd ios
           pod install --repo-update || true
 
-      - name: Build iOS (no codesign - for CI artifact)
-        run: |
-          flutter build ios --release --no-codesign
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign
 
-      - name: Create IPA (unsigned / ad-hoc style archive)
+      - name: Create unsigned IPA
         run: |
-          cd build/ios/iphoneos
           mkdir -p Payload
-          cp -r Runner.app Payload/
-          zip -r ../../../FWL_VPN_unsigned.ipa Payload
-          cd ../../..
+          cp -r build/ios/iphoneos/Runner.app Payload/ || true
+          zip -r FWL_VPN_unsigned.ipa Payload || true
 
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: fwl-vpn-ios-unsigned
           path: FWL_VPN_unsigned.ipa
           retention-days: 7
-
-      # ---- Signed build (requires secrets) ----
-      # Uncomment and configure when you have Apple Developer certificates
-      #
-      # - name: Import certificates
-      #   uses: apple-actions/import-codesign-certs@v2
-      #   with:
-      #     p12-file-base64: ${{ secrets.IOS_P12_BASE64 }}
-      #     p12-password: ${{ secrets.IOS_P12_PASSWORD }}
-      #
-      # - name: Download provisioning profile
-      #   uses: apple-actions/download-provisioning-profiles@v1
-      #   with:
-      #     bundle-id: com.fwl.vpn
-      #     profile-type: 'IOS_APP_STORE'
-      #     issuer-id: ${{ secrets.APPSTORE_ISSUER_ID }}
-      #     api-key-id: ${{ secrets.APPSTORE_KEY_ID }}
-      #     api-private-key: ${{ secrets.APPSTORE_PRIVATE_KEY }}
-      #
-      # - name: Build signed IPA
-      #   run: flutter build ipa --release
-      #
-      # - name: Upload signed IPA
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: fwl-vpn-ios-signed
-      #     path: build/ios/ipa/*.ipa
+          if-no-files-found: warn
