@@ -2,7 +2,7 @@
 
 Премиальный VPN-клиент с ультра-роскошным золотым дизайном.  
 Встроенная поддержка **Xray-core** (VLESS / VMess / Trojan / Shadowsocks + Reality).
-
+####
 **Платформы:** Android + iOS (Flutter)
 
 ---
