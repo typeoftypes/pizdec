@@ -179,12 +179,26 @@ class VpnState extends ChangeNotifier {
 
       if (ok) {
         status = VpnConnectionStatus.connected;
+        _simulateTraffic();
       } else {
         status = VpnConnectionStatus.error;
         errorMessage = 'Не удалось запустить Xray';
       }
     }
     notifyListeners();
+  }
+
+  void _simulateTraffic() {
+    // Mock traffic counters while "connected"
+    Future.doWhile(() async {
+      if (status != VpnConnectionStatus.connected) return false;
+      await Future.delayed(const Duration(seconds: 2));
+      if (status != VpnConnectionStatus.connected) return false;
+      bytesReceived += 50 * 1024 + (DateTime.now().millisecond % 40) * 1024;
+      bytesSent += 12 * 1024 + (DateTime.now().millisecond % 10) * 1024;
+      notifyListeners();
+      return true;
+    });
   }
 
   void selectLocation(LocationServer loc) {
