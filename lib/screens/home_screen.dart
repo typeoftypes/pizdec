@@ -18,14 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF030303),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: const RadialGradient(
-            center: Alignment(0, -0.55),
-            radius: 1.15,
-            colors: [Color(0xFF3D2E00), Color(0xFF1A1400), Color(0xFF050505)],
-          ),
-          // subtle gold noise overlay via border glow containers later
-        ),
+        decoration: goldScaffoldGradient(),
         child: SafeArea(
           child: Column(
             children: [
@@ -529,7 +522,7 @@ class _LocationCard extends StatelessWidget {
       builder: (ctx) => Container(
         height: MediaQuery.of(context).size.height * 0.7,
         decoration: BoxDecoration(
-          color: const Color(0xFF0E0E0E),
+          color: const Color(0xFF120E04),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(color: AppColors.gold.withOpacity(0.55)),
           boxShadow: [BoxShadow(color: AppColors.gold.withOpacity(0.2), blurRadius: 20)],
@@ -676,7 +669,7 @@ class _AccessKeyCard extends StatelessWidget {
         title: const Text('Ключ / ссылка', style: TextStyle(color: AppColors.gold)),
         content: TextField(
           controller: c,
-          style: const TextStyle(color: AppColors.goldLight, fontSize: 13),
+          style: const TextStyle(color: AppColors.readable, fontSize: 13),
           maxLines: 4,
           decoration: InputDecoration(
             hintText: 'vless://...  trojan://...  или ключ',
@@ -823,8 +816,8 @@ class _JournalTab extends StatelessWidget {
                                     '${e.startedAt.month.toString().padLeft(2, '0')} '
                                     '${e.startedAt.hour.toString().padLeft(2, '0')}:'
                                     '${e.startedAt.minute.toString().padLeft(2, '0')}  ·  $durStr',
-                                    style: TextStyle(
-                                        color: AppColors.goldLight.withOpacity(0.65),
+                                    style: const TextStyle(
+                                        color: AppColors.readableDim,
                                         fontSize: 12),
                                   ),
                                   if (e.bytesIn > 0)
@@ -1013,7 +1006,7 @@ class _SettingsTabState extends State<_SettingsTab> {
     return TextField(
       controller: controller,
       maxLines: maxLines,
-      style: const TextStyle(color: AppColors.goldLight, fontSize: 13),
+      style: const TextStyle(color: AppColors.readable, fontSize: 13),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(color: AppColors.gold.withOpacity(0.7)),
@@ -1084,10 +1077,14 @@ class _BottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF080808),
-        border: Border(top: BorderSide(color: AppColors.gold.withOpacity(0.4))),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF1A1400), Color(0xFF0A0800)],
+        ),
+        border: Border(top: BorderSide(color: AppColors.gold.withOpacity(0.55), width: 1.2)),
         boxShadow: [
-          BoxShadow(color: AppColors.gold.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4)),
+          BoxShadow(color: AppColors.gold.withOpacity(0.2), blurRadius: 20, offset: const Offset(0, -4)),
         ],
       ),
       child: SafeArea(
