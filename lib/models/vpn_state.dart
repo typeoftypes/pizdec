@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import '../services/xray_service.dart';
+import 'xray_config.dart';
 
 enum VpnConnectionStatus {
   disconnected,
@@ -15,6 +17,7 @@ class LocationServer {
   final String flagEmoji;
   final int ping;
   final bool isPremium;
+  final XrayOutbound? outbound; // real Xray outbound if available
 
   const LocationServer({
     required this.id,
@@ -23,10 +26,13 @@ class LocationServer {
     required this.flagEmoji,
     this.ping = 0,
     this.isPremium = false,
+    this.outbound,
   });
 }
 
 class VpnState extends ChangeNotifier {
+  final XrayService _xray = XrayService();
+
   VpnConnectionStatus status = VpnConnectionStatus.disconnected;
   LocationServer? selectedLocation;
   int bytesReceived = 0;
@@ -35,6 +41,7 @@ class VpnState extends ChangeNotifier {
   String? accessKey;
   bool locationsLoaded = false;
   String? errorMessage;
+  bool xrayReady = false;
 
   final List<LocationServer> locations = [
     const LocationServer(
@@ -93,8 +100,29 @@ class VpnState extends ChangeNotifier {
 
   VpnState() {
     selectedLocation = locations.first;
-    // Simulate key already saved
     accessKey = 'FWL-XXXX-XXXX-XXXX';
+    _initXray();
+  }
+
+  Future<void> _initXray() async {
+    xrayReady = await _xray.initialize();
+    _xray.statusStream.listen((s) {
+      switch (s) {
+        case XrayStatus.running:
+          status = VpnConnectionStatus.connected;
+          break;
+        case XrayStatus.stopped:
+          status = VpnConnectionStatus.disconnected;
+          break;
+        case XrayStatus.error:
+          status = VpnConnectionStatus.error;
+          break;
+        default:
+          break;
+      }
+      notifyListeners();
+    });
+    notifyListeners();
   }
 
   String get statusText {
@@ -123,7 +151,7 @@ class VpnState extends ChangeNotifier {
     if (isConnected) {
       status = VpnConnectionStatus.disconnecting;
       notifyListeners();
-      await Future.delayed(const Duration(milliseconds: 900));
+      await _xray.stop();
       status = VpnConnectionStatus.disconnected;
       bytesReceived = 0;
       bytesSent = 0;
@@ -131,16 +159,32 @@ class VpnState extends ChangeNotifier {
     } else {
       status = VpnConnectionStatus.connecting;
       notifyListeners();
-      await Future.delayed(const Duration(milliseconds: 1800));
-      status = VpnConnectionStatus.connected;
-      // Simulate traffic growth
-      _startTrafficSimulation();
+
+      // Build config — in real app take from selectedLocation.outbound
+      // or parse access key / subscription
+      final outbound = selectedLocation?.outbound ??
+          const XrayOutbound(
+            protocol: 'vless',
+            address: 'example.com',
+            port: 443,
+            uuid: '00000000-0000-0000-0000-000000000000',
+            security: 'reality',
+            network: 'tcp',
+            sni: 'example.com',
+            fingerprint: 'chrome',
+          );
+
+      final config = XrayConfig(outbounds: [outbound]);
+      final ok = await _xray.start(config);
+
+      if (ok) {
+        status = VpnConnectionStatus.connected;
+      } else {
+        status = VpnConnectionStatus.error;
+        errorMessage = 'Не удалось запустить Xray';
+      }
     }
     notifyListeners();
-  }
-
-  void _startTrafficSimulation() {
-    // Simple mock — in real app use platform channels / WireGuard
   }
 
   void selectLocation(LocationServer loc) {
@@ -156,6 +200,17 @@ class VpnState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Import share link (vless://, trojan:// ...)
+  Future<bool> importShareLink(String link) async {
+    final outbound = XrayOutbound.fromShareLink(link);
+    if (outbound == null) return false;
+
+    // In production: save to secure storage and add to locations
+    accessKey = link.length > 40 ? '${link.substring(0, 37)}...' : link;
+    notifyListeners();
+    return true;
+  }
+
   String formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes Б';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} КБ';
@@ -163,5 +218,11 @@ class VpnState extends ChangeNotifier {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} МБ';
     }
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} ГБ';
+  }
+
+  @override
+  void dispose() {
+    _xray.dispose();
+    super.dispose();
   }
 }

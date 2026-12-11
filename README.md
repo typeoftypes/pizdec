@@ -1,121 +1,174 @@
-# FWL VPN — Luxury Client
+# FWL VPN — Luxury Client + Xray
 
-Премиальный VPN-клиент с ультра-роскошным золотым дизайном (львы, короны, Porsche, Mercedes, яхта, бриллианты).
+Премиальный VPN-клиент с ультра-роскошным золотым дизайном.  
+Встроенная поддержка **Xray-core** (VLESS / VMess / Trojan / Shadowsocks + Reality).
 
 **Платформы:** Android + iOS (Flutter)
 
-## Скриншот дизайна
+---
 
-Дизайн полностью вдохновлён предоставленным макетом:
-- Тёмный фон с золотыми орнаментами
-- Логотип FWL с короной и львами
-- Кнопка «Подключиться» в золотой рамке
-- Блок локаций
-- Статистика трафика
-- Ключ доступа
-- Нижняя навигация (Главная / Журнал / Настройки)
+## Возможности
+
+- Полный UI в стиле скриншота (золото, львы, короны, премиум-атмосфера)
+- Xray конфигурации (JSON + share-ссылки `vless://`, `trojan://`…)
+- Platform channels для нативного Xray
+- VpnService (Android) + Network Extension entitlements (iOS)
+- GitHub Actions: автоматическая сборка APK / AAB / IPA
+- Provider state management
+- Mock-режим (работает без нативной части — удобно для UI)
+
+---
 
 ## Быстрый старт
 
-### Требования
-- Flutter 3.16+ (рекомендуется 3.24+)
-- Android Studio / Xcode
-- Для реальной VPN-функциональности: WireGuard или OpenVPN библиотеки
-
-### Установка
-
 ```bash
-git clone <этот-репозиторий>
+git clone <repo>
 cd fwl_vpn
 flutter pub get
 flutter run
 ```
 
-### Сборка
+---
 
-**Android APK:**
-```bash
-flutter build apk --release
-```
+## Сборка
 
-**Android App Bundle:**
+### Локально
+
 ```bash
+# Android APK
+flutter build apk --release --split-per-abi
+
+# Android App Bundle (для Play Store)
 flutter build appbundle --release
-```
 
-**iOS:**
-```bash
+# iOS (нужен Mac + Xcode)
 flutter build ios --release
+flutter build ipa --release   # после настройки signing
 ```
 
-## Структура проекта
+### GitHub Actions (готовые workflows)
+
+| Workflow              | Что делает                          | Триггер                  |
+|-----------------------|-------------------------------------|--------------------------|
+| `android.yml`         | APK + AAB, артефакты, релиз по тегу | push / tag / manual      |
+| `ios.yml`             | Unsigned IPA + заготовка под signing| push / tag / manual      |
+| `ci.yml`              | analyze + test                      | push / PR                |
+
+**Как пользоваться:**
+
+1. Запушь репозиторий на GitHub
+2. Actions → выбери workflow → Run workflow
+3. Скачай артефакты (APK / AAB / IPA)
+
+Для **подписанного iOS** добавь в Secrets:
+
+- `IOS_P12_BASE64`
+- `IOS_P12_PASSWORD`
+- `APPSTORE_ISSUER_ID`
+- `APPSTORE_KEY_ID`
+- `APPSTORE_PRIVATE_KEY`
+
+(закомментированные шаги в `ios.yml` уже готовы)
+
+---
+
+## Структура
 
 ```
 lib/
 ├── main.dart
 ├── models/
-│   └── vpn_state.dart          # Состояние VPN + mock-логика
+│   ├── vpn_state.dart          # UI + Xray состояние
+│   └── xray_config.dart        # VLESS/VMess/Trojan/SS + share-link parser
+├── services/
+│   └── xray_service.dart       # MethodChannel + EventChannel
 ├── screens/
-│   └── home_screen.dart        # Главный экран
+│   └── home_screen.dart
 ├── theme/
-│   └── app_theme.dart          # Золотая тема + декорации
+│   └── app_theme.dart
 └── widgets/
     ├── gold_button.dart
     ├── luxury_header.dart
     ├── location_selector.dart
     ├── traffic_stats.dart
     └── bottom_nav.dart
+
+android/
+└── app/src/main/
+    ├── AndroidManifest.xml     # VPN permissions + service
+    ├── kotlin/com/fwl/vpn/
+    │   ├── MainActivity.kt     # channels
+    │   └── vpn/FwlVpnService.kt
+    └── res/xml/network_security_config.xml
+
+ios/
+└── Runner/
+    ├── Info.plist
+    └── Runner.entitlements     # packet-tunnel-provider
+
+assets/configs/
+└── sample_vless.json
+
+.github/workflows/
+├── android.yml
+├── ios.yml
+└── ci.yml
 ```
-
-## Что уже есть
-
-- Полный UI в стиле скриншота
-- Анимация кнопки подключения
-- Выбор локаций (mock)
-- Статистика трафика (mock)
-- Состояние VPN (подключён / отключён / в процессе)
-- Provider для управления состоянием
-- Готовая тема с градиентами и свечением
-
-## Что нужно добавить для продакшена
-
-1. **Реальный VPN-движок**
-   - WireGuard (рекомендуется): `wireguard_flutter` или platform channels
-   - Или OpenVPN
-
-2. **Серверная часть**
-   - Генерация конфигураций
-   - Список серверов с реальным пингом
-   - Авторизация по ключу
-
-3. **Платформенные разрешения**
-   - Android: `BIND_VPN_SERVICE`, foreground service
-   - iOS: Network Extension + entitlements
-
-4. **Ассеты**
-   - Заменить placeholder-иконки львов на кастомные PNG/SVG
-   - Добавить изображения Porsche, Mercedes, яхты как декоративные элементы
-   - Кастомный шрифт (если нужно)
-
-5. **Дополнительные экраны**
-   - Журнал подключений
-   - Настройки (протокол, kill-switch, split-tunneling)
-   - Экран ввода ключа доступа
-
-## Важно
-
-Это **UI + архитектурный каркас**.  
-Реальная VPN-функциональность требует:
-
-- Серверов
-- Лицензий на SDK (если коммерческие)
-- Прохождения модерации Google Play / App Store (VPN-приложения проходят дополнительную проверку)
-
-## Лицензия
-
-MIT (для кода UI).  
-Дизайн и брендинг FWL — по вашему усмотрению.
 
 ---
 
-Сделано с ❤️ в стиле luxury.
+## Интеграция настоящего Xray
+
+### Android
+Рекомендуемые проекты:
+- AndroidLibXrayLite (github.com/2dust/AndroidLibXrayLite)
+- Ядро из v2rayNG / NekoBox
+
+Нужно:
+1. Подключить .aar / native lib
+2. В FwlVpnService передать TUN fd в Xray
+3. Protect sockets (VpnService.protect)
+
+### iOS
+1. Создать Network Extension target (Packet Tunnel Provider)
+2. Вложить xray-core (или go-mobile framework)
+3. Использовать App Group для обмена конфигом
+4. В entitlements уже прописан packet-tunnel-provider
+
+**Важно:** App Store очень строго относится к приложениям с Xray/V2Ray.  
+Часто требуют, чтобы приложение было «utility» / корпоративным VPN, а не инструментом обхода.  
+Модерация может отклонить.
+
+---
+
+## Share-ссылки
+
+`XrayOutbound.fromShareLink(...)` поддерживает базовый парсинг:
+
+- `vless://uuid@host:port?security=reality&...`
+- `trojan://password@host:port?sni=...`
+
+Можно расширить под base64 vmess и ss.
+
+---
+
+## Что осталось для продакшена
+
+1. Реальное ядро Xray (нативные библиотеки)
+2. Subscription / список серверов с бэкенда
+3. Kill-switch, per-app proxy (Android), split tunneling
+4. Иконки и изображения (львы, машины, яхта) — сейчас placeholders
+5. Подпись iOS + provisioning profiles
+6. Политика конфиденциальности + соответствие магазинам
+
+---
+
+## Лицензия
+
+Код UI и каркаса — MIT.  
+Xray-core — его собственная лицензия.  
+Брендинг FWL — ваш.
+
+---
+
+Сделано в luxury-стиле. Готово к доработке и CI-сборкам.
