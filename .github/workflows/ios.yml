@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-13
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
@@ -22,22 +22,42 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - run: flutter doctor -v
-      - run: flutter pub get
+      - name: Flutter doctor
+        run: flutter doctor -v
 
-      - name: Install CocoaPods
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Ensure iOS platform files exist
+        run: |
+          if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
+            echo "iOS project incomplete — regenerating with flutter create"
+            flutter create . --platforms=ios --project-name fwl_vpn
+          fi
+          ls -la ios/
+          ls -la ios/Runner.xcodeproj/ || true
+
+      - name: Pod install
         run: |
           cd ios
-          pod install --repo-update || true
+          pod install --repo-update || pod install || true
 
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
 
-      - name: Create unsigned IPA
+      - name: Pack unsigned IPA
         run: |
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/ || true
-          zip -r FWL_VPN_unsigned.ipa Payload || true
+          if [ -d build/ios/iphoneos/Runner.app ]; then
+            cd build/ios/iphoneos
+            mkdir -p Payload
+            cp -r Runner.app Payload/
+            zip -r ../../../FWL_VPN_unsigned.ipa Payload
+            cd ../../..
+            ls -lh FWL_VPN_unsigned.ipa
+          else
+            echo "Runner.app not found — listing build/ios:"
+            find build/ios -type d 2>/dev/null | head -40 || true
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
