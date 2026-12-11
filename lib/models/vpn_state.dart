@@ -451,6 +451,19 @@ class VpnState extends ChangeNotifier {
     return '$h:$m:$s';
   }
 
+
+  /// Stable device id for subscription panels.
+  /// Created once, stored forever in SharedPreferences.
+  Future<String> _ensureHwid(SharedPreferences p) async {
+    final existing = p.getString(_kHwid);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final id = _uuid.v4().replaceAll('-', '');
+    await p.setString(_kHwid, id);
+    return id;
+  }
+
   @override
   void dispose() {
     _stopSessionTimers();
